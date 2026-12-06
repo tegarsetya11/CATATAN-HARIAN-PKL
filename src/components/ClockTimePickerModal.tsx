@@ -86,8 +86,16 @@ export function ClockTimePickerModal({
   }
 
   const isInnerHour = hour === 0 || hour >= 13
+  const isInBetweenMinute = mode === 'minute' && minute % 5 !== 0
   const handAngle = mode === 'hour' ? (hour % 12) * 30 : minute * 6
-  const handRadiusPercent = mode === 'hour' && isInnerHour ? 26 : 39
+  const handRadiusPercent =
+    mode === 'hour'
+      ? isInnerHour
+        ? 26
+        : 39
+      : isInBetweenMinute
+        ? 45.5
+        : 37.5
 
   const handleConfirm = () => {
     const hh = String(hour).padStart(2, '0')
@@ -168,10 +176,12 @@ export function ClockTimePickerModal({
                 transform: `translate(-50%, -100%) rotate(${handAngle}deg)`,
               }}
             >
-              <div className="absolute -top-4 left-1/2 h-8 w-8 -translate-x-1/2 rounded-full bg-[#1D4ED8] shadow-sm flex items-center justify-center">
-                {mode === 'minute' && minute % 5 !== 0 && (
-                  <div className="h-1.5 w-1.5 rounded-full bg-white" />
-                )}
+              <div
+                className={`absolute left-1/2 -translate-x-1/2 rounded-full bg-[#1D4ED8] shadow-sm flex items-center justify-center ${
+                  isInBetweenMinute ? '-top-2.5 h-5 w-5' : '-top-4 h-8 w-8'
+                }`}
+              >
+                {isInBetweenMinute && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
               </div>
             </div>
 
