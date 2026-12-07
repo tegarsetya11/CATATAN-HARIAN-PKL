@@ -131,8 +131,33 @@ export function generateReportText(
   return lines.join('\n')
 }
 
-export function buildWhatsAppUrl(reportText: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(reportText)}`
+export type WhatsAppAppType = 'whatsapp' | 'whatsapp-business'
+
+export function buildWhatsAppUrl(
+  reportText: string,
+  appType: WhatsAppAppType = 'whatsapp'
+): string {
+  const encoded = encodeURIComponent(reportText)
+  const fallbackWaMe = `https://wa.me/?text=${encoded}`
+  const isAndroid =
+    typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
+
+  if (appType === 'whatsapp-business') {
+    if (isAndroid) {
+      return `intent://send?text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(
+        fallbackWaMe
+      )};end`
+    }
+    return `whatsapp-smb://send?text=${encoded}`
+  }
+
+  if (isAndroid) {
+    return `intent://send?text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(
+      fallbackWaMe
+    )};end`
+  }
+
+  return fallbackWaMe
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

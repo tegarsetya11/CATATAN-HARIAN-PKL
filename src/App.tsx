@@ -1,10 +1,52 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ClipboardList, Download, History, Wifi, WifiOff } from 'lucide-react'
 import { createReport, updateReport } from './db/database'
 import type { ActiveTab, ActivityItem, DailyReport } from './types/report'
 import { getCurrentTimeString, getTodayDateString } from './utils/formatters'
 import { HistoryPage } from './components/HistoryPage'
 import { RecordPage } from './components/RecordPage'
+
+export const REPORT_DRAFT_KEY = 'pkl_daily_report_draft_v1'
+export const ACTIVITY_DRAFT_KEY = 'pkl_daily_report_activity_draft_v1'
+export const ACTIVITY_MODAL_OPEN_KEY = 'pkl_daily_report_activity_modal_open_v1'
+
+interface SavedReportDraft {
+  date: string
+  arrivalTime: string
+  departureTime: string
+  activities: ActivityItem[]
+  editingReportId: number | null
+  hasUnsavedChanges: boolean
+}
+
+function loadInitialDraft(): SavedReportDraft {
+  try {
+    const raw = localStorage.getItem(REPORT_DRAFT_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedReportDraft>
+      if (typeof parsed.date === 'string' && Array.isArray(parsed.activities)) {
+        return {
+          date: parsed.date || getTodayDateString(),
+          arrivalTime: typeof parsed.arrivalTime === 'string' ? parsed.arrivalTime : getCurrentTimeString(),
+          departureTime: typeof parsed.departureTime === 'string' ? parsed.departureTime : '',
+          activities: parsed.activities,
+          editingReportId: typeof parsed.editingReportId === 'number' ? parsed.editingReportId : null,
+          hasUnsavedChanges: Boolean(parsed.hasUnsavedChanges),
+        }
+      }
+    }
+  } catch {
+    // Ignore corrupted storage
+  }
+  return {
+    date: getTodayDateString(),
+    arrivalTime: getCurrentTimeString(),
+    departureTime: '',
+    activities: [],
+    editingReportId: null,
+    hasUnsavedChanges: false,
+  }
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -16,13 +58,44 @@ export function App() {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
 
-  // Form State
-  const [date, setDate] = useState<string>(() => getTodayDateString())
-  const [arrivalTime, setArrivalTime] = useState<string>(() => getCurrentTimeString())
-  const [departureTime, setDepartureTime] = useState<string>('')
-  const [activities, setActivities] = useState<ActivityItem[]>([])
-  const [editingReportId, setEditingReportId] = useState<number | null>(null)
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  // Form State (auto-restored from localStorage draft)
+  const [initialDraft] = useState<SavedReportDraft>(() => loadInitialDraft())
+  const [date, setDate] = useState<string>(initialDraft.date)
+  const [arrivalTime, setArrivalTime] = useState<string>(initialDraft.arrivalTime)
+  const [departureTime, setDepartureTime] = useState<string>(initialDraft.departureTime)
+  const [activities, setActivities] = useState<ActivityItem[]>(initialDraft.activities)
+  const [editingReportId, setEditingReportId] = useState<number | null>(initialDraft.editingReportId)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(initialDraft.hasUnsavedChanges)
+
+  const persistDraft = useCallback(() => {
+    try {
+      const payload: SavedReportDraft = {
+        date,
+        arrivalTime,
+        departureTime,
+        activities,
+        editingReportId,
+        hasUnsavedChanges,
+      }
+      localStorage.setItem(REPORT_DRAFT_KEY, JSON.stringify(payload))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [date, arrivalTime, departureTime, activities, editingReportId, hasUnsavedChanges])
+
+  useEffect(() => {
+    persistDraft()
+  }, [persistDraft])
+
+  useEffect(() => {
+    const onHide = () => persistDraft()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', onHide)
+    }
+  }, [persistDraft])
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true)
@@ -72,6 +145,13 @@ export function App() {
   }
 
   const handleResetForm = () => {
+    try {
+      localStorage.removeItem(REPORT_DRAFT_KEY)
+      localStorage.removeItem(ACTIVITY_DRAFT_KEY)
+      localStorage.removeItem(ACTIVITY_MODAL_OPEN_KEY)
+    } catch {
+      // Ignore storage errors
+    }
     setDate(getTodayDateString())
     setArrivalTime(getCurrentTimeString())
     setDepartureTime('')
@@ -97,9 +177,9 @@ export function App() {
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3.5">
           <div className="flex items-center gap-2.5">
             <img
-              src="/favicon.svg"
+              src="/logo.png"
               alt="Logo PKL Daily Report"
-              className="h-8 w-8 rounded-lg border border-white/20"
+              className="h-9 w-9 object-contain"
             />
             <div>
               <h1 className="text-base font-bold leading-tight tracking-tight">PKL Daily Report</h1>

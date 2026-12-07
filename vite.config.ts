@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'offline.html'],
+      includeAssets: ['logo.png', 'pwa-192x192.png', 'pwa-512x512.png', 'offline.html'],
       manifest: {
         name: 'PKL Daily Report',
         short_name: 'PKL Report',

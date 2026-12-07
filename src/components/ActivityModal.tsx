@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Compass, Edit3, Loader2, Map as MapIcon, MapPin, X } from 'lucide-react'
+import { ACTIVITY_DRAFT_KEY } from '../App'
 import {
   DEVICE_OBJECTS,
   JOB_TYPES,
@@ -19,20 +20,90 @@ interface ActivityModalProps {
   onClose: () => void
 }
 
+interface ActivityDraft {
+  jobType: JobType | ''
+  customJob: string
+  cleanedObject: string
+  deviceObject: DeviceObject | ''
+  customObject: string
+  locationMethod: LocationMethod
+  locationName: string
+  latitude?: number
+  longitude?: number
+}
+
+function loadActivityDraft(): ActivityDraft | null {
+  try {
+    const raw = localStorage.getItem(ACTIVITY_DRAFT_KEY)
+    if (!raw) return null
+    return JSON.parse(raw) as ActivityDraft
+  } catch {
+    return null
+  }
+}
+
 export function ActivityModal({ open, initialActivity, onSave, onClose }: ActivityModalProps) {
-  const [jobType, setJobType] = useState<JobType | ''>(initialActivity?.jobType ?? '')
-  const [customJob, setCustomJob] = useState(initialActivity?.customJob ?? '')
-  const [cleanedObject, setCleanedObject] = useState(initialActivity?.cleanedObject ?? '')
+  const [savedDraft] = useState<ActivityDraft | null>(() =>
+    initialActivity ? null : loadActivityDraft()
+  )
+  const [jobType, setJobType] = useState<JobType | ''>(
+    initialActivity?.jobType ?? savedDraft?.jobType ?? ''
+  )
+  const [customJob, setCustomJob] = useState(
+    initialActivity?.customJob ?? savedDraft?.customJob ?? ''
+  )
+  const [cleanedObject, setCleanedObject] = useState(
+    initialActivity?.cleanedObject ?? savedDraft?.cleanedObject ?? ''
+  )
   const [deviceObject, setDeviceObject] = useState<DeviceObject | ''>(
-    initialActivity?.deviceObject ?? ''
+    initialActivity?.deviceObject ?? savedDraft?.deviceObject ?? ''
   )
-  const [customObject, setCustomObject] = useState(initialActivity?.customObject ?? '')
+  const [customObject, setCustomObject] = useState(
+    initialActivity?.customObject ?? savedDraft?.customObject ?? ''
+  )
   const [locationMethod, setLocationMethod] = useState<LocationMethod>(
-    initialActivity?.locationMethod ?? 'manual'
+    initialActivity?.locationMethod ?? savedDraft?.locationMethod ?? 'manual'
   )
-  const [locationName, setLocationName] = useState(initialActivity?.locationName ?? '')
-  const [latitude, setLatitude] = useState<number | undefined>(initialActivity?.latitude)
-  const [longitude, setLongitude] = useState<number | undefined>(initialActivity?.longitude)
+  const [locationName, setLocationName] = useState(
+    initialActivity?.locationName ?? savedDraft?.locationName ?? ''
+  )
+  const [latitude, setLatitude] = useState<number | undefined>(
+    initialActivity?.latitude ?? savedDraft?.latitude
+  )
+  const [longitude, setLongitude] = useState<number | undefined>(
+    initialActivity?.longitude ?? savedDraft?.longitude
+  )
+
+  useEffect(() => {
+    if (initialActivity) return
+    try {
+      const draft: ActivityDraft = {
+        jobType,
+        customJob,
+        cleanedObject,
+        deviceObject,
+        customObject,
+        locationMethod,
+        locationName,
+        latitude,
+        longitude,
+      }
+      localStorage.setItem(ACTIVITY_DRAFT_KEY, JSON.stringify(draft))
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    initialActivity,
+    jobType,
+    customJob,
+    cleanedObject,
+    deviceObject,
+    customObject,
+    locationMethod,
+    locationName,
+    latitude,
+    longitude,
+  ])
 
   const [isDetectingLoc, setIsDetectingLoc] = useState(false)
   const [geoError, setGeoError] = useState('')

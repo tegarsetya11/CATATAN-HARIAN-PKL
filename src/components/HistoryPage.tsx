@@ -28,7 +28,6 @@ import {
 } from '../db/database'
 import type { DailyReport } from '../types/report'
 import {
-  buildWhatsAppUrl,
   copyToClipboard,
   formatActivityText,
   formatIndonesianDate,
@@ -38,6 +37,7 @@ import {
   getTodayDateString,
 } from '../utils/formatters'
 import { ConfirmDialog } from './ConfirmDialog'
+import { WhatsAppTargetModal } from './WhatsAppTargetModal'
 
 interface HistoryPageProps {
   onEditReport: (report: DailyReport) => void
@@ -53,6 +53,7 @@ export function HistoryPage({ onEditReport }: HistoryPageProps) {
 
   const [detailReport, setDetailReport] = useState<DailyReport | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DailyReport | null>(null)
+  const [waTargetText, setWaTargetText] = useState<string | null>(null)
   const [pendingRestore, setPendingRestore] = useState<BackupValidationResult | null>(null)
   const [banner, setBanner] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(
     null
@@ -118,19 +119,7 @@ export function HistoryPage({ onEditReport }: HistoryPageProps) {
       report.departureTime,
       report.activities
     )
-    const url = buildWhatsAppUrl(text)
-    const opened = window.open(url, '_blank', 'noopener,noreferrer')
-    if (!opened) {
-      setBanner({
-        type: 'error',
-        text: 'Browser memblokir pembukaan WhatsApp. Gunakan tombol Salin Teks pada kartu catatan.',
-      })
-    } else {
-      setBanner({
-        type: 'info',
-        text: 'WhatsApp dibuka. Pastikan Anda menekan tombol Kirim di aplikasi WhatsApp.',
-      })
-    }
+    setWaTargetText(text)
   }
 
   const handleConfirmDelete = async () => {
@@ -569,6 +558,32 @@ export function HistoryPage({ onEditReport }: HistoryPageProps) {
           </div>
         </div>
       )}
+
+      <WhatsAppTargetModal
+        open={waTargetText !== null}
+        reportText={waTargetText ?? ''}
+        onSentAttempt={(appLabel, opened) => {
+          if (!opened) {
+            setBanner({
+              type: 'error',
+              text: `Browser memblokir pembukaan ${appLabel}. Gunakan tombol Salin Teks pada kartu catatan.`,
+            })
+          } else {
+            setBanner({
+              type: 'info',
+              text: `${appLabel} dibuka. Pastikan Anda menekan tombol Kirim di aplikasi ${appLabel}.`,
+            })
+          }
+        }}
+        onCopied={(ok) => {
+          setBanner(
+            ok
+              ? { type: 'success', text: 'Teks laporan berhasil disalin ke clipboard.' }
+              : { type: 'error', text: 'Gagal menyalin teks laporan.' }
+          )
+        }}
+        onClose={() => setWaTargetText(null)}
+      />
     </div>
   )
 }
