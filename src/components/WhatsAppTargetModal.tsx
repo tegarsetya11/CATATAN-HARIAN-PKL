@@ -1,4 +1,4 @@
-import { Building2, Copy, MessageCircle, X } from 'lucide-react'
+import { Copy, X } from 'lucide-react'
 import { buildWhatsAppUrl, copyToClipboard, type WhatsAppAppType } from '../utils/formatters'
 
 interface WhatsAppTargetModalProps {
@@ -70,9 +70,13 @@ export function WhatsAppTargetModal({
             onClick={() => handleChoose('whatsapp', 'WhatsApp')}
             className="min-h-[52px] flex w-full items-center gap-3 rounded-xl bg-[#16A34A] px-4 py-3 text-left text-white hover:bg-green-700 transition-colors shadow-xs"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
-              <MessageCircle className="h-5 w-5" />
-            </div>
+            <img
+              src="/whatsapp.png"
+              alt=""
+              width="36"
+              height="36"
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+            />
             <div>
               <p className="text-sm font-bold">WhatsApp</p>
               <p className="text-[11px] text-green-100">Buka aplikasi WhatsApp reguler</p>
@@ -84,9 +88,13 @@ export function WhatsAppTargetModal({
             onClick={() => handleChoose('whatsapp-business', 'WhatsApp Business')}
             className="min-h-[52px] flex w-full items-center gap-3 rounded-xl bg-[#0F294A] px-4 py-3 text-left text-white hover:bg-[#091B33] transition-colors shadow-xs"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2563EB]">
-              <Building2 className="h-5 w-5" />
-            </div>
+            <img
+              src="/whatsapp-business.webp"
+              alt=""
+              width="36"
+              height="36"
+              className="h-9 w-9 shrink-0 rounded-lg object-cover"
+            />
             <div>
               <p className="text-sm font-bold">WhatsApp Business</p>
               <p className="text-[11px] text-blue-200">Buka aplikasi WhatsApp Business</p>

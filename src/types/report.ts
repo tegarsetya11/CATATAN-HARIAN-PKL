@@ -4,6 +4,8 @@ export type JobType =
   | 'Memindahkan'
   | 'Mencopot'
   | 'Mengganti'
+  | 'Mengantarkan'
+  | 'Mengambil'
   | 'Membersihkan'
   | 'Lainnya'
 
@@ -13,6 +15,7 @@ export type DeviceObject =
   | 'NVR'
   | 'Micro SD'
   | 'Hardisk'
+  | 'Barang Pesanan'
   | 'Lainnya'
 
 export type LocationMethod = 'maps' | 'auto' | 'manual'
@@ -23,6 +26,8 @@ export const JOB_TYPES: JobType[] = [
   'Memindahkan',
   'Mencopot',
   'Mengganti',
+  'Mengantarkan',
+  'Mengambil',
   'Membersihkan',
   'Lainnya',
 ]
@@ -33,6 +38,7 @@ export const DEVICE_OBJECTS: DeviceObject[] = [
   'NVR',
   'Micro SD',
   'Hardisk',
+  'Barang Pesanan',
   'Lainnya',
 ]
 
