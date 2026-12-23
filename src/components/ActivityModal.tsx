@@ -13,6 +13,8 @@ import { formatActivityText, generateUuid } from '../utils/formatters'
 import { reverseGeocode } from '../utils/geocoding'
 import { MapLocationPicker } from './MapLocationPicker'
 
+const CUSTOM_JOB_NAMES_KEY = 'pkl_daily_report_custom_job_names_v1'
+
 interface ActivityModalProps {
   open: boolean
   initialActivity?: ActivityItem | null
@@ -39,6 +41,19 @@ function loadActivityDraft(): ActivityDraft | null {
     return JSON.parse(raw) as ActivityDraft
   } catch {
     return null
+  }
+}
+
+function loadCustomJobNames(): string[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_JOB_NAMES_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : []
+  } catch {
+    return []
   }
 }
 
@@ -73,6 +88,9 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
   const [longitude, setLongitude] = useState<number | undefined>(
     initialActivity?.longitude ?? savedDraft?.longitude
   )
+  const [customJobNames, setCustomJobNames] = useState<string[]>(loadCustomJobNames)
+  const [showCustomJobForm, setShowCustomJobForm] = useState(false)
+  const [newCustomJobName, setNewCustomJobName] = useState('')
 
   useEffect(() => {
     if (initialActivity) return
@@ -122,6 +140,37 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
     } else {
       setCleanedObject('')
     }
+  }
+
+  const handleAddCustomJobName = () => {
+    const name = newCustomJobName.trim()
+    if (!name) {
+      setFormError('Nama kegiatan wajib diisi.')
+      return
+    }
+
+    const duplicate = customJobNames.some(
+      (item) => item.toLocaleLowerCase('id-ID') === name.toLocaleLowerCase('id-ID')
+    )
+    if (duplicate) {
+      setFormError('Nama kegiatan tersebut sudah ada.')
+      return
+    }
+
+    const nextNames = [...customJobNames, name]
+    try {
+      localStorage.setItem(CUSTOM_JOB_NAMES_KEY, JSON.stringify(nextNames))
+    } catch {
+      setFormError('Gagal menyimpan nama kegiatan ke penyimpanan lokal.')
+      return
+    }
+
+    setCustomJobNames(nextNames)
+    setJobType('Lainnya')
+    setCustomJob(name)
+    setNewCustomJobName('')
+    setShowCustomJobForm(false)
+    setFormError('')
   }
 
   const handleDetectLocation = () => {
@@ -290,6 +339,92 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
                 )
               })}
             </div>
+
+            {customJobNames.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {customJobNames.map((name) => {
+                  const active = jobType === 'Lainnya' && customJob === name
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        setJobType('Lainnya')
+                        setCustomJob(name)
+                        setFormError('')
+                      }}
+                      className={`min-h-[44px] flex items-center justify-between rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+                        active
+                          ? 'border-[#0F294A] bg-[#0F294A] text-white'
+                          : 'border-blue-200 bg-blue-50 text-[#0F294A] hover:border-blue-400 hover:bg-blue-100'
+                      }`}
+                    >
+                      <span className="break-words text-left">{name}</span>
+                      {active && <Check className="h-4 w-4 shrink-0 text-blue-300" />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {!showCustomJobForm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCustomJobForm(true)
+                  setFormError('')
+                }}
+                className="min-h-[44px] w-full rounded-xl border border-dashed border-[#1D4ED8] bg-blue-50 px-4 text-sm font-semibold text-[#1D4ED8] hover:bg-blue-100"
+              >
+                + Tambahkan Nama Kegiatan
+              </button>
+            ) : (
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2">
+                <label
+                  htmlFor="custom-job-name"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Nama kegiatan baru
+                </label>
+                <input
+                  id="custom-job-name"
+                  type="text"
+                  value={newCustomJobName}
+                  onChange={(e) => {
+                    setNewCustomJobName(e.target.value)
+                    setFormError('')
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleAddCustomJobName()
+                    }
+                  }}
+                  placeholder="Contoh: Menarik kabel"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-200"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCustomJobForm(false)
+                      setNewCustomJobName('')
+                      setFormError('')
+                    }}
+                    className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddCustomJobName}
+                    className="min-h-[40px] flex-1 rounded-xl bg-[#1D4ED8] px-3 text-xs font-semibold text-white"
+                  >
+                    Simpan Nama
+                  </button>
+                </div>
+              </div>
+            )}
 
             {jobType === 'Lainnya' && (
               <div className="pt-1">

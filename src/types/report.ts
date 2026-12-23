@@ -16,6 +16,9 @@ export type DeviceObject =
   | 'Micro SD'
   | 'Hardisk'
   | 'Barang Pesanan'
+  | 'Power Adaptor'
+  | 'Power Suplay'
+  | 'Power Suplay CCTV'
   | 'Lainnya'
 
 export type LocationMethod = 'maps' | 'auto' | 'manual'
@@ -39,6 +42,9 @@ export const DEVICE_OBJECTS: DeviceObject[] = [
   'Micro SD',
   'Hardisk',
   'Barang Pesanan',
+  'Power Adaptor',
+  'Power Suplay',
+  'Power Suplay CCTV',
   'Lainnya',
 ]
 
