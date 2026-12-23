@@ -53,7 +53,7 @@ export interface ActivityItem {
   jobType: JobType
   customJob?: string
   cleanedObject?: string
-  deviceObject?: DeviceObject
+  deviceObject?: DeviceObject | DeviceObject[]
   customObject?: string
   locationMethod: LocationMethod
   locationName: string

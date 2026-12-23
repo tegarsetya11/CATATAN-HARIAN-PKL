@@ -94,10 +94,21 @@ export function formatActivityText(activity: ActivityItem): string {
       ? (activity.customJob ?? '').trim()
       : activity.jobType
 
+  const selectedObjects = Array.isArray(activity.deviceObject)
+    ? activity.deviceObject
+    : activity.deviceObject
+      ? [activity.deviceObject]
+      : []
+  const objectNames: string[] = [
+    ...selectedObjects.filter((item) => item !== 'Lainnya'),
+    ...(selectedObjects.includes('Lainnya') ? [(activity.customObject ?? '').trim()] : []),
+  ].filter(Boolean)
   const objectPart =
-    activity.deviceObject === 'Lainnya'
-      ? (activity.customObject ?? '').trim()
-      : (activity.deviceObject ?? '')
+    objectNames.length <= 1
+      ? objectNames[0] ?? ''
+      : objectNames.length === 2
+        ? `${objectNames[0]} dan ${objectNames[1]}`
+        : `${objectNames.slice(0, -1).join(', ')} dan ${objectNames.at(-1)}`
 
   const base = [jobPart, objectPart].filter(Boolean).join(' ')
   return location ? `${base} di ${location}` : base

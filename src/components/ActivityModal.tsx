@@ -26,12 +26,19 @@ interface ActivityDraft {
   jobType: JobType | ''
   customJob: string
   cleanedObject: string
-  deviceObject: DeviceObject | ''
+  deviceObject: DeviceObject | DeviceObject[] | ''
   customObject: string
   locationMethod: LocationMethod
   locationName: string
   latitude?: number
   longitude?: number
+}
+
+function normalizeDeviceObjects(
+  value: DeviceObject | DeviceObject[] | '' | undefined
+): DeviceObject[] {
+  if (Array.isArray(value)) return value
+  return value ? [value] : []
 }
 
 function loadActivityDraft(): ActivityDraft | null {
@@ -70,8 +77,8 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
   const [cleanedObject, setCleanedObject] = useState(
     initialActivity?.cleanedObject ?? savedDraft?.cleanedObject ?? ''
   )
-  const [deviceObject, setDeviceObject] = useState<DeviceObject | ''>(
-    initialActivity?.deviceObject ?? savedDraft?.deviceObject ?? ''
+  const [deviceObjects, setDeviceObjects] = useState<DeviceObject[]>(
+    normalizeDeviceObjects(initialActivity?.deviceObject ?? savedDraft?.deviceObject)
   )
   const [customObject, setCustomObject] = useState(
     initialActivity?.customObject ?? savedDraft?.customObject ?? ''
@@ -99,7 +106,7 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
         jobType,
         customJob,
         cleanedObject,
-        deviceObject,
+        deviceObject: deviceObjects,
         customObject,
         locationMethod,
         locationName,
@@ -115,7 +122,7 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
     jobType,
     customJob,
     cleanedObject,
-    deviceObject,
+    deviceObjects,
     customObject,
     locationMethod,
     locationName,
@@ -135,7 +142,7 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
     setJobType(selected)
     setFormError('')
     if (selected === 'Membersihkan') {
-      setDeviceObject('')
+      setDeviceObjects([])
       setCustomObject('')
     } else {
       setCleanedObject('')
@@ -237,11 +244,11 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
         return
       }
     } else {
-      if (!deviceObject) {
+      if (deviceObjects.length === 0) {
         setFormError('Tahap 2 wajib dipilih: pilih objek atau perangkat.')
         return
       }
-      if (deviceObject === 'Lainnya' && !customObject.trim()) {
+      if (deviceObjects.includes('Lainnya') && !customObject.trim()) {
         setFormError('Nama objek/perangkat "Lainnya" wajib diisi.')
         return
       }
@@ -257,9 +264,9 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
       jobType,
       customJob: jobType === 'Lainnya' ? customJob.trim() : undefined,
       cleanedObject: isCleaning ? cleanedObject.trim() : undefined,
-      deviceObject: !isCleaning && deviceObject ? deviceObject : undefined,
+      deviceObject: !isCleaning && deviceObjects.length > 0 ? deviceObjects : undefined,
       customObject:
-        !isCleaning && deviceObject === 'Lainnya' ? customObject.trim() : undefined,
+        !isCleaning && deviceObjects.includes('Lainnya') ? customObject.trim() : undefined,
       locationMethod,
       locationName: locationName.trim(),
       latitude,
@@ -275,8 +282,9 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
         jobType,
         customJob: jobType === 'Lainnya' ? customJob : undefined,
         cleanedObject: isCleaning ? cleanedObject : undefined,
-        deviceObject: !isCleaning && deviceObject ? deviceObject : undefined,
-        customObject: !isCleaning && deviceObject === 'Lainnya' ? customObject : undefined,
+        deviceObject: !isCleaning && deviceObjects.length > 0 ? deviceObjects : undefined,
+        customObject:
+          !isCleaning && deviceObjects.includes('Lainnya') ? customObject : undefined,
         locationMethod,
         locationName,
       }
@@ -477,13 +485,17 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {DEVICE_OBJECTS.map((obj) => {
-                      const active = deviceObject === obj
+                      const active = deviceObjects.includes(obj)
                       return (
                         <button
                           key={obj}
                           type="button"
                           onClick={() => {
-                            setDeviceObject(obj)
+                            setDeviceObjects((current) =>
+                              current.includes(obj)
+                                ? current.filter((item) => item !== obj)
+                                : [...current, obj]
+                            )
                             setFormError('')
                           }}
                           className={`min-h-[44px] flex items-center justify-between rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
@@ -499,7 +511,7 @@ export function ActivityModal({ open, initialActivity, onSave, onClose }: Activi
                     })}
                   </div>
 
-                  {deviceObject === 'Lainnya' && (
+                  {deviceObjects.includes('Lainnya') && (
                     <div className="pt-1">
                       <label className="mb-1 block text-xs font-medium text-slate-700">
                         Tuliskan objek atau perangkat <span className="text-red-500">*</span>

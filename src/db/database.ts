@@ -4,6 +4,7 @@ import {
   JOB_TYPES,
   type ActivityItem,
   type DailyReport,
+  type DeviceObject,
 } from '../types/report'
 import { generateUuid, isValidDateString, isValidTimeString } from '../utils/formatters'
 
@@ -83,9 +84,15 @@ function isValidActivity(item: unknown): item is ActivityItem {
   if (act.jobType === 'Membersihkan') {
     if (typeof act.cleanedObject !== 'string' || !act.cleanedObject.trim()) return false
   } else {
-    if (
-      typeof act.deviceObject !== 'string' ||
-      !DEVICE_OBJECTS.includes(act.deviceObject as NonNullable<ActivityItem['deviceObject']>)
+    const selectedObjects = act.deviceObject
+    if (typeof selectedObjects === 'string') {
+      if (!DEVICE_OBJECTS.includes(selectedObjects as DeviceObject)) return false
+    } else if (
+      !Array.isArray(selectedObjects) ||
+      selectedObjects.length === 0 ||
+      !selectedObjects.every(
+        (item) => typeof item === 'string' && DEVICE_OBJECTS.includes(item as DeviceObject)
+      )
     ) {
       return false
     }
